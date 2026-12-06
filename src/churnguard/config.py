@@ -14,6 +14,7 @@ RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 # Same random seed everywhere, so splits and models are reproducible (same result every run).
 RANDOM_STATE = 42
 TEST_SIZE = 0.2  # 20% of customers are kept aside for testing
+CV_FOLDS = 5     # cross-validation: split the TRAINING set into 5 parts (Day 4)
 
 
 # frozen=True: once created, a config can't be changed by accident.

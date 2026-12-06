@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402  (must come after matplotlib.use)
 from churnguard.config import DATASETS, PROJECT_ROOT  # noqa: E402
 from churnguard.data import load_dataset  # noqa: E402
 from churnguard.evaluate import evaluate, plot_confusion_matrix  # noqa: E402
-from churnguard.models import MODEL_KINDS, build_model  # noqa: E402
+from churnguard.models import BASELINE_KINDS, build_model  # noqa: E402
 
 REPORTS_DIR = PROJECT_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
@@ -32,12 +32,12 @@ def main() -> None:
         all_results[name] = {}
 
         # One row of charts per dataset: one confusion matrix per model.
-        fig, axes = plt.subplots(1, len(MODEL_KINDS), figsize=(5 * len(MODEL_KINDS), 4))
+        fig, axes = plt.subplots(1, len(BASELINE_KINDS), figsize=(5 * len(BASELINE_KINDS), 4))
 
         print(f"\n=== {name.upper()} (test set: {len(y_test)} customers, {y_test.sum()} churned) ===")
         print(f"{'model':<17}{'accuracy':>9}{'precision':>10}{'recall':>8}{'f1':>7}{'roc_auc':>9}")
 
-        for kind, ax in zip(MODEL_KINDS, axes):
+        for kind, ax in zip(BASELINE_KINDS, axes):
             model = build_model(config, kind)
             model.fit(X_train, y_train)            # learn from TRAIN only
             metrics = evaluate(model, X_test, y_test)  # score on unseen TEST

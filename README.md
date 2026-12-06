@@ -7,13 +7,13 @@ Predict which customers are likely to leave (churn), using one reusable ML pipel
 | Telco (IBM) | 7,043 | `Churn` (Yes/No) | 26.5% |
 | Bank | 10,000 | `Exited` (1/0) | 20.4% |
 
-**Stack:** Python 3.12, uv, pandas, scikit-learn, matplotlib, seaborn, Jupyter. Coming later: XGBoost, SHAP, FastAPI, Docker.
+**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, matplotlib, seaborn, Jupyter. Coming later: SHAP, FastAPI, Docker.
 
 ## Progress
 - [x] **Day 1:** Project setup, data download, exploratory data analysis
 - [x] **Day 2:** Config-driven cleaning, train/test split and preprocessing pipeline
 - [x] **Day 3:** Baseline models (dummy, logistic regression, balanced) and evaluation metrics
-- [ ] Day 4: Better models, cross-validation, tuning
+- [x] **Day 4:** Random forest and XGBoost, 5-fold cross-validation, RandomizedSearchCV tuning
 - [ ] Day 5: Explaining predictions, saving models
 - [ ] Day 6: FastAPI prediction service
 - [ ] Day 7: Tests, Docker, deployment
@@ -56,12 +56,55 @@ Train and score the baseline models: `uv run python scripts/train_baseline.py`
 The dummy model scores 73–80% accuracy while catching zero churners, which is why accuracy alone is misleading here.
 Full metrics: `reports/day3_baseline.json`; confusion matrices: `reports/figures/`.
 
+### Day 4: tree models, cross-validation and tuning
+Run: `uv run python scripts/train_tuned.py` (about 5 minutes)
+
+All model choices are made with **5-fold stratified cross-validation on the training set only**.
+The test set is scored once, at the end. Tuning uses `RandomizedSearchCV` (25 random setting
+combinations per model) and optimises ROC-AUC, because the decision threshold is tuned on Day 5.
+
+**Cross-validation ROC-AUC (training set, mean of 5 folds):**
+
+| Model | Telco | Bank |
+|---|---|---|
+| Logistic regression | 0.846 | 0.763 |
+| Logistic regression (balanced) | 0.846 | 0.766 |
+| Random forest (default) | 0.822 | 0.850 |
+| XGBoost (default) | 0.839 | 0.858 |
+| Random forest (tuned) | 0.848 | 0.862 |
+| XGBoost (tuned) | **0.850** | **0.864** |
+
+**Test set (threshold 0.5):**
+
+| Dataset | Model | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Telco | Logistic regression (balanced) | 0.504 | 0.783 | 0.614 | 0.842 |
+| Telco | Random forest (tuned) | 0.669 | 0.487 | 0.563 | 0.845 |
+| Telco | XGBoost (tuned) | 0.509 | 0.821 | 0.628 | 0.848 |
+| Bank | Logistic regression (balanced) | 0.387 | 0.700 | 0.499 | 0.777 |
+| Bank | Random forest (tuned) | 0.789 | 0.459 | 0.581 | 0.864 |
+| Bank | XGBoost (tuned) | 0.689 | 0.577 | 0.628 | 0.864 |
+
+What this shows:
+- **Bank:** trees beat logistic regression by about 0.09 ROC-AUC. The Bank data has non-linear
+  patterns (churn rises with age and then falls; 3–4 products means very high churn), which a single
+  weight per column can't capture. At threshold 0.5, XGBoost raises precision from 0.39 to 0.69 while
+  recall drops from 0.70 to 0.58. Its higher ROC-AUC means it ranks churners better overall, so
+  Day 5's threshold tuning should find a better precision/recall trade-off.
+- **Telco:** all models land at about 0.85. The Telco patterns are mostly straight-line
+  (contract type, tenure, charges), so the simple model was already close to the best possible.
+- Untuned random forest is *worse* than logistic regression on Telco (0.822). Its trees grow until
+  they memorise the training customers. Tuning `min_samples_leaf` (15 on Telco) fixes this.
+- XGBoost (tuned) is the best model on both datasets and goes forward to Day 5.
+
+Full results, including the best settings found: `reports/day4_tuned.json`; chart: `reports/figures/day4_cv_comparison.png`.
+
 ## Project structure
 ```
 data/raw/            the two CSV datasets
 notebooks/           exploration notebooks
 reports/             saved metrics (JSON) and charts
-scripts/             download_data.py, check_pipeline.py, train_baseline.py
+scripts/             download_data.py, check_pipeline.py, train_baseline.py, train_tuned.py
 src/churnguard/      config.py, data.py, features.py, models.py, evaluate.py
 pyproject.toml       project info and package list
 uv.lock              exact package versions
