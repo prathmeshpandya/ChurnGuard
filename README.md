@@ -7,7 +7,7 @@ Predict which customers are likely to leave (churn), using one reusable ML pipel
 | Telco (IBM) | 7,043 | `Churn` (Yes/No) | 26.5% |
 | Bank | 10,000 | `Exited` (1/0) | 20.4% |
 
-**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, SHAP, joblib, matplotlib, seaborn, Jupyter. Coming later: FastAPI, Docker.
+**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, SHAP, joblib, FastAPI, Pydantic, uvicorn, matplotlib, seaborn, Jupyter. Coming later: Docker.
 
 ## Progress
 - [x] **Day 1:** Project setup, data download, exploratory data analysis
@@ -15,7 +15,7 @@ Predict which customers are likely to leave (churn), using one reusable ML pipel
 - [x] **Day 3:** Baseline models (dummy, logistic regression, balanced) and evaluation metrics
 - [x] **Day 4:** Random forest and XGBoost, 5-fold cross-validation, RandomizedSearchCV tuning
 - [x] **Day 5:** Business-cost threshold, SHAP explanations, saved final models
-- [ ] Day 6: FastAPI prediction service
+- [x] **Day 6:** FastAPI prediction service with input validation and SHAP reasons
 - [ ] Day 7: Tests, Docker, deployment
 
 ## Run it
@@ -140,6 +140,46 @@ created yourself, because loading one can run code stored inside it.
 
 Full results, including the best settings found: `reports/day4_tuned.json`; chart: `reports/figures/day4_cv_comparison.png`.
 
+### Day 6: prediction API (FastAPI)
+Start the server:
+```bash
+uv run uvicorn churnguard.api:app --reload
+```
+Then open http://127.0.0.1:8000/docs. Every endpoint can be tried there, with example customers
+already filled in.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | Is the service up, and which models are loaded |
+| GET | `/models` | Threshold, costs and test metrics of each model |
+| POST | `/predict/telco` | Predictions + top 3 reasons for 1 to 1,000 telecom customers |
+| POST | `/predict/bank` | Predictions + top 3 reasons for 1 to 1,000 bank customers |
+
+Example request (`/predict/bank`):
+```json
+{"customers": [{"CreditScore": 620, "Geography": "Germany", "Gender": "Female", "Age": 52,
+                "Tenure": 3, "Balance": 110000.0, "NumOfProducts": 3, "HasCrCard": 1,
+                "IsActiveMember": 0, "EstimatedSalary": 85000.0}]}
+```
+Response:
+```json
+{"dataset": "bank",
+ "predictions": [{"churn_probability": 0.8721, "will_churn": true, "threshold": 0.28,
+                  "top_reasons": [{"feature": "NumOfProducts", "value": 3, "impact": 1.233},
+                                  {"feature": "Age", "value": 52, "impact": 0.776},
+                                  {"feature": "Geography", "value": "Germany", "impact": 0.22}]}]}
+```
+
+**Input validation.** `schemas.py` describes every field, and bad input is rejected with a 422
+error that names the field, before it reaches the model:
+- an unknown category (`"Geography": "Italy"`): "Input should be 'France', 'Germany' or 'Spain'"
+- an impossible number (`"Age": 12`): "Input should be greater than or equal to 18"
+- a misspelled or extra field (`"Tenure"` in a Telco request): "Extra inputs are not permitted"
+- an empty list, or more than 1,000 customers
+
+Both models are loaded once, when the server starts. If a model file is missing, the server
+refuses to start (run `scripts/train_final.py` first).
+
 ## Project structure
 ```
 data/raw/            the two CSV datasets
@@ -147,7 +187,8 @@ notebooks/           exploration notebooks
 reports/             saved metrics (JSON) and charts
 scripts/             download_data.py, check_pipeline.py, train_baseline.py, train_tuned.py, train_final.py
 src/churnguard/      config.py, data.py, features.py, models.py, evaluate.py,
-                     threshold.py, explain.py, predict.py
+                     threshold.py, explain.py, predict.py,
+                     schemas.py (API input/output shapes), api.py (FastAPI app)
 models/              saved final models (.joblib), one per dataset
 pyproject.toml       project info and package list
 uv.lock              exact package versions
