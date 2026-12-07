@@ -10,6 +10,14 @@ from pathlib import Path
 # Project folder = three levels up from this file (src/churnguard/config.py -> ChurnGuard/)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
+REPORTS_DIR = PROJECT_ROOT / "reports"
+MODELS_DIR = PROJECT_ROOT / "models"  # saved final models (Day 5), loaded by the API (Day 6)
+
+# Day 5: the model used in production, and what each kind of mistake costs.
+# Costs are relative units, not euros: only the ratio matters.
+FINAL_MODEL_KIND = "xgboost"
+COST_MISSED_CHURNER = 5.0  # false negative: the customer leaves and we never tried to keep them
+COST_FALSE_ALARM = 1.0     # false positive: a retention offer goes to someone who would have stayed
 
 # Same random seed everywhere, so splits and models are reproducible (same result every run).
 RANDOM_STATE = 42

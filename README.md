@@ -7,14 +7,14 @@ Predict which customers are likely to leave (churn), using one reusable ML pipel
 | Telco (IBM) | 7,043 | `Churn` (Yes/No) | 26.5% |
 | Bank | 10,000 | `Exited` (1/0) | 20.4% |
 
-**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, matplotlib, seaborn, Jupyter. Coming later: SHAP, FastAPI, Docker.
+**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, SHAP, joblib, matplotlib, seaborn, Jupyter. Coming later: FastAPI, Docker.
 
 ## Progress
 - [x] **Day 1:** Project setup, data download, exploratory data analysis
 - [x] **Day 2:** Config-driven cleaning, train/test split and preprocessing pipeline
 - [x] **Day 3:** Baseline models (dummy, logistic regression, balanced) and evaluation metrics
 - [x] **Day 4:** Random forest and XGBoost, 5-fold cross-validation, RandomizedSearchCV tuning
-- [ ] Day 5: Explaining predictions, saving models
+- [x] **Day 5:** Business-cost threshold, SHAP explanations, saved final models
 - [ ] Day 6: FastAPI prediction service
 - [ ] Day 7: Tests, Docker, deployment
 
@@ -97,6 +97,47 @@ What this shows:
   they memorise the training customers. Tuning `min_samples_leaf` (15 on Telco) fixes this.
 - XGBoost (tuned) is the best model on both datasets and goes forward to Day 5.
 
+### Day 5: threshold, explanations, saved model
+Run: `uv run python scripts/train_final.py` (about 1 minute; needs `reports/day4_tuned.json`)
+
+**Choosing the threshold by cost.** A missed churner (the customer leaves) is assumed to cost
+5x a false alarm (an unneeded retention offer). The costs live in `config.py`. Every threshold
+from 0.05 to 0.95 is tried on **cross-validated predictions on the training set**, and the
+cheapest one wins. The test set is only used to check the result.
+
+| Dataset | Threshold | Precision | Recall | F1 | Test cost |
+|---|---|---|---|---|---|
+| Telco | 0.50 (default) | 0.508 | 0.818 | 0.627 | 636 |
+| Telco | **0.38** (cost-based) | 0.454 | 0.874 | 0.598 | **628** |
+| Bank | 0.50 (default) | 0.692 | 0.580 | 0.631 | 960 |
+| Bank | **0.28** (cost-based) | 0.433 | 0.830 | 0.570 | **787** |
+
+- **Bank:** 18% lower cost. Recall goes from 58% to 83% of churners caught, in exchange for more
+  false alarms, which are cheap.
+- **Telco:** barely changes. Day 4's tuning already picked `scale_pos_weight=3`, which weights
+  churners more during training, so 0.5 was already close to the cheapest point.
+- F1 goes *down* at the new thresholds. That is expected: F1 counts both mistakes as equal, and
+  the business doesn't.
+- The Telco 0.5 row differs slightly from Day 4 (0.509 → 0.508 precision) because Day 4 saved
+  its best settings rounded to 4 decimals.
+
+**Why was a customer flagged? (SHAP)** Each prediction comes with its top 3 reasons. For the
+riskiest test customers:
+
+| Dataset | Probability | Top reasons (impact on the model's score) |
+|---|---|---|
+| Telco | 0.959 | tenure = 1 month (+0.77), Contract = Month-to-month (+0.55), InternetService = Fiber optic (+0.24) |
+| Bank | 0.898 | NumOfProducts = 3 (+1.26), Age = 55 (+0.97), Geography = Germany (+0.25) |
+
+Charts: `day5_shap_importance.png` (which columns matter most) and `day5_shap_beeswarm_<dataset>.png`
+(one dot per customer: red = high value, right of 0 = pushes toward churn). The Bank beeswarm
+shows why trees won on Day 4: 2 products lowers churn risk, while 3–4 products raises it sharply.
+
+**Saved models:** `models/churnguard_telco.joblib` and `models/churnguard_bank.joblib`. Each holds
+the fitted pipeline, the threshold, the input columns and the test metrics. Load one with
+`ChurnPredictor.from_saved("bank")` from `churnguard.predict`. Only load `.joblib` files you
+created yourself, because loading one can run code stored inside it.
+
 Full results, including the best settings found: `reports/day4_tuned.json`; chart: `reports/figures/day4_cv_comparison.png`.
 
 ## Project structure
@@ -104,8 +145,10 @@ Full results, including the best settings found: `reports/day4_tuned.json`; char
 data/raw/            the two CSV datasets
 notebooks/           exploration notebooks
 reports/             saved metrics (JSON) and charts
-scripts/             download_data.py, check_pipeline.py, train_baseline.py, train_tuned.py
-src/churnguard/      config.py, data.py, features.py, models.py, evaluate.py
+scripts/             download_data.py, check_pipeline.py, train_baseline.py, train_tuned.py, train_final.py
+src/churnguard/      config.py, data.py, features.py, models.py, evaluate.py,
+                     threshold.py, explain.py, predict.py
+models/              saved final models (.joblib), one per dataset
 pyproject.toml       project info and package list
 uv.lock              exact package versions
 ```

@@ -5,3 +5,6 @@
 # Images are binary: never convert them.
 *.png binary
 *.jpg binary
+
+# Saved models (Day 5) are binary pickles: never convert them.
+*.joblib binary

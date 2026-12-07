@@ -1,0 +1,155 @@
+{
+  "telco": {
+    "threshold": 0.38,
+    "best_params": {
+      "colsample_bytree": 0.7024,
+      "learning_rate": 0.0115,
+      "max_depth": 3,
+      "min_child_weight": 10,
+      "n_estimators": 560,
+      "scale_pos_weight": 3,
+      "subsample": 0.6126
+    },
+    "test": {
+      "default_0.5": {
+        "accuracy": 0.7416607523066004,
+        "precision": 0.5083056478405316,
+        "recall": 0.8181818181818182,
+        "f1": 0.6270491803278688,
+        "roc_auc": 0.848177426438296,
+        "true_negatives": 739,
+        "false_positives": 296,
+        "false_negatives": 68,
+        "true_positives": 306,
+        "cost": 636.0
+      },
+      "cost_based": {
+        "accuracy": 0.687721788502484,
+        "precision": 0.45416666666666666,
+        "recall": 0.8743315508021391,
+        "f1": 0.5978062157221207,
+        "roc_auc": 0.848177426438296,
+        "true_negatives": 642,
+        "false_positives": 393,
+        "false_negatives": 47,
+        "true_positives": 327,
+        "cost": 628.0
+      }
+    },
+    "shap_importance": {
+      "Contract": 0.7480000257492065,
+      "tenure": 0.4198000133037567,
+      "InternetService": 0.2508000135421753,
+      "OnlineSecurity": 0.23829999566078186,
+      "MonthlyCharges": 0.22769999504089355,
+      "PaymentMethod": 0.1800999939441681,
+      "TechSupport": 0.17520000040531158,
+      "TotalCharges": 0.12610000371932983,
+      "PaperlessBilling": 0.11739999800920486,
+      "MultipleLines": 0.09080000221729279,
+      "StreamingMovies": 0.07209999859333038,
+      "OnlineBackup": 0.06769999861717224,
+      "StreamingTV": 0.06080000102519989,
+      "Dependents": 0.052400000393390656,
+      "SeniorCitizen": 0.027000000700354576,
+      "PhoneService": 0.01640000008046627,
+      "gender": 0.014000000432133675,
+      "DeviceProtection": 0.008899999782443047,
+      "Partner": 0.00570000009611249
+    },
+    "example_prediction": {
+      "churn_probability": 0.9585,
+      "will_churn": true,
+      "threshold": 0.38,
+      "top_reasons": [
+        {
+          "feature": "tenure",
+          "value": 1,
+          "impact": 0.772
+        },
+        {
+          "feature": "Contract",
+          "value": "Month-to-month",
+          "impact": 0.545
+        },
+        {
+          "feature": "InternetService",
+          "value": "Fiber optic",
+          "impact": 0.237
+        }
+      ]
+    }
+  },
+  "bank": {
+    "threshold": 0.28,
+    "best_params": {
+      "colsample_bytree": 0.7761,
+      "learning_rate": 0.0151,
+      "max_depth": 6,
+      "min_child_weight": 8,
+      "n_estimators": 134,
+      "scale_pos_weight": 2,
+      "subsample": 0.7564
+    },
+    "test": {
+      "default_0.5": {
+        "accuracy": 0.862,
+        "precision": 0.6920821114369502,
+        "recall": 0.5798525798525799,
+        "f1": 0.6310160427807486,
+        "roc_auc": 0.8643589660538811,
+        "true_negatives": 1488,
+        "false_positives": 105,
+        "false_negatives": 171,
+        "true_positives": 236,
+        "cost": 960.0
+      },
+      "cost_based": {
+        "accuracy": 0.7445,
+        "precision": 0.43333333333333335,
+        "recall": 0.8304668304668305,
+        "f1": 0.569502948609941,
+        "roc_auc": 0.8643589660538811,
+        "true_negatives": 1151,
+        "false_positives": 442,
+        "false_negatives": 69,
+        "true_positives": 338,
+        "cost": 787.0
+      }
+    },
+    "shap_importance": {
+      "Age": 0.5810999870300293,
+      "NumOfProducts": 0.5049999952316284,
+      "IsActiveMember": 0.23639999330043793,
+      "Geography": 0.17509999871253967,
+      "Balance": 0.1348000019788742,
+      "Gender": 0.12070000171661377,
+      "EstimatedSalary": 0.03579999879002571,
+      "CreditScore": 0.03350000083446503,
+      "Tenure": 0.016599999740719795,
+      "HasCrCard": 0.007499999832361937
+    },
+    "example_prediction": {
+      "churn_probability": 0.8985,
+      "will_churn": true,
+      "threshold": 0.28,
+      "top_reasons": [
+        {
+          "feature": "NumOfProducts",
+          "value": 3,
+          "impact": 1.261
+        },
+        {
+          "feature": "Age",
+          "value": 55,
+          "impact": 0.969
+        },
+        {
+          "feature": "Geography",
+          "value": "Germany",
+          "impact": 0.248
+        }
+      ]
+    }
+  }
+}
