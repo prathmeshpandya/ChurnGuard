@@ -2,6 +2,9 @@
 
 [![tests](https://github.com/prathmeshpandya/ChurnGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/prathmeshpandya/ChurnGuard/actions/workflows/tests.yml)
 
+**Live API:** https://churnguard-api-a4fj.onrender.com/docs (free plan: the first request after
+15 minutes of no traffic takes about a minute while the server wakes up)
+
 Predict which customers are likely to leave (churn), using one reusable ML pipeline that works on two different datasets:
 
 | Dataset | Customers | Target | Churn rate |
@@ -210,6 +213,8 @@ The badge at the top of this page shows the latest result.
 **New + → Blueprint →** pick this repository **→ Apply**. Render builds the Dockerfile, checks
 `/health`, and redeploys after each push to `master`, but only once the CI checks pass. The free
 plan sleeps after 15 minutes without requests, so the first request after a pause takes about a minute.
+
+Live at https://churnguard-api-a4fj.onrender.com (try `/docs`, `/health`, `/models`).
 
 ## Project structure
 ```
