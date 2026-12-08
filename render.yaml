@@ -1,0 +1,17 @@
+# Render "Blueprint": describes the hosted service, so Render can create it from this file.
+# In Render: New + -> Blueprint -> pick this GitHub repository -> Apply.
+# Render then builds the Dockerfile and redeploys automatically after each push to master.
+services:
+  - type: web
+    name: churnguard-api
+    runtime: docker            # build with our Dockerfile
+    dockerfilePath: ./Dockerfile
+    plan: free                 # 512 MB RAM; the API uses about 180 MB. Sleeps after 15 min idle.
+    region: frankfurt          # closest Render region to Germany
+    branch: master
+    # Deploy a new commit only after its GitHub Actions checks (tests + Docker build) pass,
+    # so a commit that breaks the tests never goes live.
+    autoDeployTrigger: checksPass
+    # Render calls this before sending traffic to a new version, and keeps the old version
+    # running if the new one doesn't answer. Render sets $PORT itself; the Dockerfile uses it.
+    healthCheckPath: /health

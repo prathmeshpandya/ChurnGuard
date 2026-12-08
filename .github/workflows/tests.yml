@@ -1,0 +1,38 @@
+# GitHub Actions: on every push (and pull request), GitHub starts a fresh Linux machine,
+# installs the project exactly as uv.lock says, and runs the tests.
+# The result appears as a green tick or red cross next to each commit on GitHub.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Download this repository onto the machine.
+      - uses: actions/checkout@v7
+
+      # Install uv (the same version as locally) and cache downloaded packages between runs.
+      # (setup-uv only publishes exact version tags, so it is pinned to one.)
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.10.8"
+          enable-cache: true
+
+      # Python version comes from .python-version (3.12). --locked: fail if uv.lock is outdated.
+      # Dev tools (pytest, httpx2) are included by default. The GPU library is skipped, as in Docker.
+      - name: Install
+        run: uv sync --locked --no-install-package nvidia-nccl-cu13
+
+      - name: Run tests
+        run: uv run pytest
+
+  # Also check the Docker image still builds, so a broken Dockerfile is caught before Render.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t churnguard .

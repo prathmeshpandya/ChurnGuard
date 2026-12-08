@@ -1,5 +1,7 @@
 # ChurnGuard
 
+[![tests](https://github.com/prathmeshpandya/ChurnGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/prathmeshpandya/ChurnGuard/actions/workflows/tests.yml)
+
 Predict which customers are likely to leave (churn), using one reusable ML pipeline that works on two different datasets:
 
 | Dataset | Customers | Target | Churn rate |
@@ -7,7 +9,7 @@ Predict which customers are likely to leave (churn), using one reusable ML pipel
 | Telco (IBM) | 7,043 | `Churn` (Yes/No) | 26.5% |
 | Bank | 10,000 | `Exited` (1/0) | 20.4% |
 
-**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, SHAP, joblib, FastAPI, Pydantic, uvicorn, matplotlib, seaborn, Jupyter. Coming later: Docker.
+**Stack:** Python 3.12, uv, pandas, scikit-learn, XGBoost, SHAP, joblib, FastAPI, Pydantic, uvicorn, matplotlib, seaborn, Jupyter, pytest, Docker, GitHub Actions, Render.
 
 ## Progress
 - [x] **Day 1:** Project setup, data download, exploratory data analysis
@@ -16,7 +18,7 @@ Predict which customers are likely to leave (churn), using one reusable ML pipel
 - [x] **Day 4:** Random forest and XGBoost, 5-fold cross-validation, RandomizedSearchCV tuning
 - [x] **Day 5:** Business-cost threshold, SHAP explanations, saved final models
 - [x] **Day 6:** FastAPI prediction service with input validation and SHAP reasons
-- [ ] Day 7: Tests, Docker, deployment
+- [x] **Day 7:** Tests (pytest), Docker image, CI (GitHub Actions), deployment (Render)
 
 ## Run it
 ```bash
@@ -180,6 +182,35 @@ error that names the field, before it reaches the model:
 Both models are loaded once, when the server starts. If a model file is missing, the server
 refuses to start (run `scripts/train_final.py` first).
 
+### Day 7: tests, Docker, CI and deployment
+**Tests:** 33 tests in `tests/`, run in about 3 seconds:
+```bash
+uv run pytest
+```
+| File | What it checks |
+|---|---|
+| `test_threshold.py` | Cost maths on small hand-checked examples; a dearer missed churner never raises the threshold |
+| `test_explain.py` | SHAP impacts add up exactly to the model's score; top reasons really are the biggest |
+| `test_predict.py` | Saved models load and still reach ROC-AUC > 0.80; column order doesn't matter; clear error if a model is missing |
+| `test_api.py` | Every endpoint; the API gives the same numbers as the model; 7 kinds of bad input get a 422 |
+
+**Docker:** a two-stage image. uv installs exactly what `uv.lock` pins, and the final image holds
+only the installed packages, the code and the models. It runs as a non-root user and has a health check.
+```bash
+docker build -t churnguard .
+docker run --rm -p 8000:8000 churnguard      # then open http://127.0.0.1:8000/docs
+```
+The image skips `nvidia-nccl-cu13`, a 200 MB multi-GPU library that XGBoost lists on Linux but
+never needs for CPU predictions. The running container uses about 180 MB of RAM.
+
+**CI:** `.github/workflows/tests.yml` runs the tests and builds the Docker image on every push.
+The badge at the top of this page shows the latest result.
+
+**Deployment (Render, free plan):** `render.yaml` describes the service. In Render:
+**New + → Blueprint →** pick this repository **→ Apply**. Render builds the Dockerfile, checks
+`/health`, and redeploys after each push to `master`, but only once the CI checks pass. The free
+plan sleeps after 15 minutes without requests, so the first request after a pause takes about a minute.
+
 ## Project structure
 ```
 data/raw/            the two CSV datasets
@@ -190,6 +221,10 @@ src/churnguard/      config.py, data.py, features.py, models.py, evaluate.py,
                      threshold.py, explain.py, predict.py,
                      schemas.py (API input/output shapes), api.py (FastAPI app)
 models/              saved final models (.joblib), one per dataset
+tests/               pytest tests (conftest.py holds the shared fixtures)
+Dockerfile           how the API image is built; .dockerignore lists what stays out
+render.yaml          Render deployment settings
+.github/workflows/   CI: tests + Docker build on every push
 pyproject.toml       project info and package list
 uv.lock              exact package versions
 ```

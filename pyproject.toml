@@ -26,5 +26,11 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]   # where `uv run pytest` looks for tests
+addopts = "-ra"         # at the end, list the reason for every skipped or failed test
